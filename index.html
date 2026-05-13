@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVA Pizza & Co.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#1b0507;color:#fff}header{background:linear-gradient(135deg,#68101a,#180304);padding:32px 18px;text-align:center;border-bottom:3px solid #d6aa3b}h1{font-size:60px;color:#f4c550;margin:0}.wrap{max-width:1250px;margin:auto;padding:18px}.layout{display:grid;grid-template-columns:1fr 360px;gap:18px}.toolbar{position:sticky;top:0;background:#1b0507ee;z-index:10;padding:12px 0}.cats{display:flex;gap:8px;overflow:auto;padding-bottom:8px}.cat{border:0;border-radius:99px;background:#ffffff18;color:#fff;padding:10px 15px;font-weight:800;cursor:pointer;white-space:nowrap}.cat.active{background:#f4c550;color:#3b080d}#search{width:100%;border:1px solid #ffffff25;background:#ffffff12;color:#fff;border-radius:15px;padding:13px;font-size:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#fff;color:#231;border-radius:20px;overflow:hidden;box-shadow:0 8px 25px #0006}.pic{height:150px;background:#68101a;display:flex;align-items:center;justify-content:center;color:#f4c550;font-weight:900;font-size:22px;text-align:center;padding:10px}.body{padding:14px}.top{display:flex;justify-content:space-between;gap:8px}.title{font-weight:900}.num,.price{color:#b3131e;font-weight:900}.desc{font-size:13px;color:#555;min-height:38px;margin:8px 0}.add,.send{border:0;background:#68101a;color:#fff;border-radius:14px;width:100%;padding:12px;font-weight:900;cursor:pointer}.cart{background:#fff;color:#231;border-radius:22px;padding:17px;height:max-content;position:sticky;top:100px}.ci{border:1px solid #ddd;border-radius:14px;padding:10px;margin:8px 0}.row{display:flex;justify-content:space-between;gap:8px}.small{font-size:12px;color:#666}.total{border-top:1px solid #ddd;margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;font-size:24px;font-weight:900}.send{margin-top:12px}.send:disabled{background:#bbb}.remove{border:0;background:none;color:#b3131e;cursor:pointer}.modal{display:none;position:fixed;inset:0;background:#000b;z-index:99;overflow:auto;padding:18px}.box{max-width:820px;margin:20px auto;background:#fff;color:#231;border-radius:24px;padding:20px}.close{float:right;border:0;background:none;font-size:32px;font-weight:900;cursor:pointer}.opts button{border:0;background:#eee;border-radius:14px;padding:12px;margin:5px;font-weight:800;cursor:pointer}.opts button.active{background:#f4c550}.extras{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:360px;overflow:auto}.extra{background:#f1f1f1;border-radius:14px;padding:10px;display:flex;justify-content:space-between;align-items:center}.counter{display:flex;align-items:center;gap:8px}.counter button{border:0;background:#68101a;color:#fff;width:30px;height:30px;border-radius:50%;font-size:18px}.bottom{display:flex;justify-content:space-between;align-items:center;background:#1b0507;color:#fff;border-radius:17px;padding:15px;margin-top:16px}.note{width:100%;min-height:70px;margin-top:10px;border:1px solid #ddd;border-radius:14px;padding:10px}@media(max-width:980px){.layout{grid-template-columns:1fr}.cart{position:static}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.grid{grid-template-columns:1fr}.extras{grid-template-columns:1fr}h1{font-size:42px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>NOVA</h1>
+<p>Pizza & Co. · Schulstraße 46 · 24229 Dänischenhagen</p>
+<p>☎ 04349 488 · Lieferdienst · Abholung</p>
+</header>
+
+<div class="wrap layout">
+<section>
+<div class="toolbar">
+<div id="cats" class="cats"></div>
+<input id="search" oninput="renderProducts()" placeholder="Suchen...">
+</div>
+<div id="products" class="grid"></div>
+</section>
+
+<aside class="cart">
+<h2>🛒 Warenkorb</h2>
+<div id="cartItems"><p class="small">Noch keine Produkte ausgewählt.</p></div>
+<div class="total"><span>Total</span><span id="cartTotal">0,00€</span></div>
+<button id="sendBtn" class="send" onclick="sendOrder()" disabled>Bestellung per WhatsApp senden</button>
+</aside>
+</div>
+
+<div id="modal" class="modal">
+<div class="box">
+<button class="close" onclick="closeModal()">×</button>
+<h2 id="mTitle"></h2>
+<p id="mDesc" style="color:#555"></p>
+<h3>Auswahl</h3>
+<div id="mOptions" class="opts"></div>
+<div id="extrasBox">
+<h3>Extra Zutaten</h3>
+<div id="mExtras" class="extras"></div>
+</div>
+<h3>Notiz</h3>
+<textarea id="note" class="note" placeholder="z.B. ohne Zwiebeln, extra scharf..."></textarea>
+<div class="bottom">
+<strong id="mTotal" style="font-size:25px">0,00€</strong>
+<button class="add" style="width:auto" onclick="addToCart()">In den Warenkorb</button>
+</div>
+</div>
+</div>
+
+<script>
+const WHATSAPP_NUMBER="494349488";
+
+const extras=[["Sucuk",2.30],["Garnelen",3],["Lachs",3],["Hähnchenbrust",3],["Mozzarella",2],["Schinken",3],["Salami",2],["Sauce Hollandaise",2],["Parmesan",2],["Thunfisch",2],["Frutti di Mare",2],["DrehSpießfleisch",2],["Ananas",1.90],["Broccoli",1.90],["Paprika",1.90],["Oliven",1.90],["Kirschtomaten",1.90],["Champignon",1.90],["Zwiebeln",1.90],["Spinat",1.90],["Knoblauch Öl",1.90],["Rucola",1.90],["Mais",1.90],["Creme Fraiche",1.90],["Currysauce",1.90],["BBQ",1.90],["Peperoni",1.90],["Artischocken",1.90],["Weißkäse",1.90],["Jalapenos",1.90]];
+
+const menu=[
+{n:1,c:"Pizza",t:"BBQ",d:"BBQ, Hähnchenbrust, fr. Paprika, Zwiebeln und Mais",p:{"Ø28cm":10.90,"Ø32cm":12.90}},
+{n:2,c:"Pizza",t:"Sucuk",d:"Türkische Knoblauchwurst, Weißkäse, fr. Paprika und Zwiebeln",p:{"Ø28cm":10.30,"Ø32cm":12.90}},
+{n:3,c:"Pizza",t:"Thunfisch",d:"Thunfisch und Zwiebeln",p:{"Ø28cm":10.50,"Ø32cm":11.90}},
+{n:4,c:"Pizza",t:"Schinken",d:"Schinken und Käse",p:{"Ø28cm":10.50,"Ø32cm":11.90}},
+{n:5,c:"Pizza",t:"Hawaii",d:"Schinken und Ananas",p:{"Ø28cm":10.90,"Ø32cm":12.90}},
+{n:6,c:"Pizza",t:"Salami",d:"Salami und Käse",p:{"Ø28cm":10.50,"Ø32cm":11.90}},
+{n:7,c:"Pizza",t:"Chicken Hawaii",d:"Hähnchenfleisch, Ananas, Broccoli, Sauce Hollandaise",p:{"Ø28cm":11.90,"Ø32cm":13.50}},
+{n:8,c:"Pizza",t:"Hollandaise",d:"Schinken, Broccoli und Sauce Hollandaise",p:{"Ø28cm":10.50,"Ø32cm":12.50}},
+{n:9,c:"Pizza",t:"NOVA",d:"Schinken, Salami, Hackfleisch, Sauce Hollandaise & Champignons",p:{"Ø28cm":12.90,"Ø32cm":14.90}},
+{n:10,c:"Pizza",t:"Vegetarisch",d:"Broccoli, Kirschtomaten, Oliven und fr. Paprika",p:{"Ø28cm":11.50,"Ø32cm":13.50}},
+{n:11,c:"Pizza",t:"Mozzarella",d:"Tomaten, Mozzarella und Rucola",p:{"Ø28cm":10.50,"Ø32cm":12.50}},
+{n:12,c:"Pizza",t:"Margherita",d:"Tomatensauce und Käse",p:{"Ø28cm":9.20,"Ø32cm":10.50}},
+{n:13,c:"Pizza",t:"Funghi",d:"Champignons und Mozzarella",p:{"Ø28cm":10.90,"Ø32cm":12.90}},
+{n:14,c:"Pizza",t:"Istanbul",d:"Drehspießfleisch, Zwiebeln und Peperoni",p:{"Ø28cm":10.90,"Ø32cm":12.90}},
+{n:15,c:"Pizza",t:"Italio",d:"Mozzarella, Rucola und fr. Kirschtomaten",p:{"Ø28cm":10.90,"Ø32cm":13.10}},
+{n:16,c:"Pizza",t:"Mok",d:"Hähnchenbrust, Mais, fr. Kirschtomaten, Hollandaise",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:17,c:"Pizza",t:"Oriental",d:"Hackfleisch, Weißkäse, fr. Paprika, Oliven und Artischocken",p:{"Ø28cm":12.90,"Ø32cm":14.50}},
+{n:18,c:"Pizza",t:"Frutti di Mare",d:"Frutti di Mare und Knoblauch",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:19,c:"Pizza",t:"Chicken",d:"Hähnchenbrust, Creme Fraiche, fr. Paprika und Mais",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:20,c:"Pizza",t:"Curry",d:"Currysauce, Hähnchenbrust und Ananas",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:21,c:"Pizza",t:"Hack",d:"Hackfleisch, Broccoli und Sauce Hollandaise",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:22,c:"Pizza",t:"Spinat",d:"Kirschtomaten, Spinat, Weißkäse",p:{"Ø28cm":10.90,"Ø32cm":13.50}},
+{n:23,c:"Pizza",t:"Garnelen",d:"Garnelen, Lachs, Spinat, fr. Kirschtomaten, Sauce Hollandaise",p:{"Ø28cm":13.40,"Ø32cm":15.30}},
+{n:24,c:"Pizza",t:"Lachs",d:"Lachs, Spinat und Creme Fraiche",p:{"Ø28cm":12.90,"Ø32cm":15.20}},
+{n:25,c:"Pizza",t:"Hot Dog",d:"Hot Dog Würstchen, Curryketchup, Röstzwiebeln",p:{"Ø28cm":10.90,"Ø32cm":13.90}},
+{n:26,c:"Pizza",t:"Chili",d:"Sucuk, Drehspießfleisch, Chilisauce",p:{"Ø28cm":11.80,"Ø32cm":14.90}},
+{n:27,c:"Pizza",t:"Deluxe",d:"Hähnchenfleisch, Mais, Sauce Hollandaise",p:{"Ø28cm":11.90,"Ø32cm":13.90}},
+{n:28,c:"Pizza",t:"Pizza Margherita",d:"Italienisch: frischer Basilikum, Olivenöl",p:{"Ø34cm":11.90}},
+{n:29,c:"Pizza",t:"Pizza Funghi",d:"Italienisch: frische Champignons",p:{"Ø34cm":11.90}},
+{n:30,c:"Pizza",t:"Pizza Hawaiianna",d:"Schinken und Ananas",p:{"Ø34cm":14.90}},
+{n:31,c:"Pizza",t:"Pizza Parma e Rucola",d:"Parmaschinken und Grana Padano",p:{"Ø34cm":15.90}},
+{n:32,c:"Pizza",t:"Pizza Vegetariana",d:"Champignons, Paprika, Oliven, Rucola und Körner-Mix",p:{"Ø34cm":15.50}},
+{n:33,c:"Pizza",t:"Pizza Broccolo",d:"Hähnchenbrust, Broccoli, roten Zwiebeln, Hollandaise",p:{"Ø34cm":15.90}},
+{n:34,c:"Pizza",t:"Pizza Tonno",d:"Thunfisch und rote Zwiebeln",p:{"Ø34cm":13.90}},
+{n:35,c:"Pizza",t:"Pizza Salami",d:"Salami mit feiner Rauchnote",p:{"Ø34cm":14.90}},
+
+{n:36,c:"Pizzabrötchen",t:"Hawaii",d:"8 Stück mit Schinken, Ananas, Käse",p:{"Normal":8.60}},
+{n:37,c:"Pizzabrötchen",t:"Drehspießfleisch",d:"8 Stück mit Drehspießfleisch, Sauce Hollandaise",p:{"Normal":8.90}},
+{n:38,c:"Pizzabrötchen",t:"Thunfisch",d:"8 Stück mit Thunfisch, Zwiebeln und Käse",p:{"Normal":8.50}},
+{n:39,c:"Pizzabrötchen",t:"Sucuk",d:"8 Stück mit Sucuk und Käse",p:{"Normal":8.50}},
+{n:40,c:"Pizzabrötchen",t:"Hackfleisch",d:"8 Stück mit Hack, Hollandaise und Käse",p:{"Normal":8.50}},
+{n:41,c:"Pizzabrötchen",t:"Käse",d:"8 Stück mit Käse",p:{"Normal":7.50}},
+{n:42,c:"Pizzabrötchen",t:"Salami",d:"8 Stück mit Salami und Käse",p:{"Normal":8.50}},
+{n:43,c:"Pizzabrötchen",t:"Schinken",d:"8 Stück mit Schinken und Käse",p:{"Normal":8.50}},
+
+{n:44,c:"Calzone",t:"Salami",d:"Mit Salami und Käse",p:{"Normal":9.90}},
+{n:45,c:"Calzone",t:"Schinken",d:"Mit Schinken und Käse",p:{"Normal":9.90}},
+{n:46,c:"Calzone",t:"Hawaii",d:"Mit Schinken, Ananas und Käse",p:{"Normal":10.50}},
+{n:47,c:"Calzone",t:"Istanbul",d:"Mit Drehspießfleisch, Hollandaise und Käse",p:{"Normal":11.90}},
+{n:48,c:"Calzone",t:"Garnelen",d:"Mit Garnelen, Thunfisch und Knoblauch",p:{"Normal":11.90}},
+{n:49,c:"Calzone",t:"NOVA",d:"Salami, Schinken, Hollandaise, Champignon",p:{"Normal":11.90}},
+{n:50,c:"Calzone",t:"Hähnchenbrust",d:"Hähnchenbrust, Sucuk, Mais, Hollandaise und Käse",p:{"Normal":12.60}},
+{n:51,c:"Calzone",t:"Pizza Party",d:"Mit 3 Belägen nach Wahl + 1 Softgetränk",p:{"Normal":29.90}},
+
+{n:71,c:"Croques",t:"Salami",d:"Ofenwarmes Baguette mit Salat, Tomaten, Gurke und Käse",p:{"Normal":10.90}},
+{n:72,c:"Croques",t:"Schinken",d:"Mit Schinken",p:{"Normal":10.90}},
+{n:73,c:"Croques",t:"Hawaii",d:"Mit Schinken und Ananas",p:{"Normal":11.20}},
+{n:74,c:"Croques",t:"Tonno",d:"Mit Thunfisch und Zwiebeln",p:{"Normal":11.00}},
+{n:75,c:"Croques",t:"Vegetarisch",d:"Mit Weißkäse",p:{"Normal":9.80}},
+{n:76,c:"Croques",t:"Istanbul",d:"Mit Drehspießfleisch und Hollandaise",p:{"Normal":11.50}},
+{n:77,c:"Croques",t:"Italio",d:"Mit Mozzarella, Rucola und Kirschtomaten",p:{"Normal":10.50}},
+{n:78,c:"Croques",t:"Falafel",d:"Mit Falafel",p:{"Normal":9.90}},
+{n:79,c:"Croques",t:"Sucuk",d:"Mit Sucuk und Weißkäse",p:{"Normal":10.90}},
+{n:80,c:"Croques",t:"Stripes",d:"Mit Stripes",p:{"Normal":11.50}},
+
+{n:81,c:"Schnitzel",t:"Nach Wiener Art",d:"Pommes mit Zitronenscheiben und Sauce",p:{"Normal":11.90}},
+{n:82,c:"Schnitzel",t:"Broccoli Schnitzel",d:"Hollandaise, Zwiebeln, Broccoli, Käse überbacken",p:{"Normal":13.80}},
+{n:83,c:"Schnitzel",t:"Balkanschnitzel",d:"Mit Paprikasauce",p:{"Normal":13.50}},
+{n:84,c:"Schnitzel",t:"Schlemmer",d:"Champignons, Sauce Hollandaise und Käse",p:{"Normal":13.90}},
+{n:85,c:"Schnitzel",t:"Jägerschnitzel",d:"Rahmsauce und Champignons",p:{"Normal":13.20}},
+{n:86,c:"Schnitzel",t:"Hawaii",d:"Schinken, Ananas und Käse überbacken",p:{"Normal":13.90}},
+
+{n:87,c:"Salate",t:"NOVA",d:"Olivenöl, Hähnchenbrust, Weißkäse, Mais, Rucola",p:{"Normal":10.40}},
+{n:88,c:"Salate",t:"Gemischter",d:"Mit Paprika und Mais",p:{"Normal":8.50}},
+{n:89,c:"Salate",t:"Chef Salat",d:"Schinken, Käse und Ei",p:{"Normal":9.40}},
+{n:90,c:"Salate",t:"Hawaii",d:"Schinken und Ananas",p:{"Normal":9.40}},
+{n:91,c:"Salate",t:"Griechischer",d:"Weißkäse, Oliven und Peperoni",p:{"Normal":9.80}},
+{n:92,c:"Salate",t:"Tonno",d:"Thunfisch und Ei",p:{"Normal":9.50}},
+{n:93,c:"Salate",t:"Gesunder",d:"Hähnchenbrustfilet, Parmesan und Rucola",p:{"Normal":10.60}},
+{n:94,c:"Salate",t:"Italio",d:"Mozzarella, Rucola, Kirschtomaten und Parmesan",p:{"Normal":9.50}},
+
+{n:95,c:"Aufläufe",t:"Gratin",d:"Kartoffelgratin mit Hähnchenbrust, Kartoffeln und Broccoli",p:{"Normal":12.40}},
+{n:96,c:"Aufläufe",t:"Spinat",d:"Kartoffelauflauf mit Spinat und Kartoffelscheiben",p:{"Normal":11.50}},
+{n:97,c:"Aufläufe",t:"Fleisch Auflauf",d:"Drehspießfleisch, Champignons und Zwiebeln",p:{"Normal":12.40}},
+{n:98,c:"Aufläufe",t:"Broccoli",d:"Broccoli Auflauf mit Schinken und Bandnudeln",p:{"Normal":12.40}},
+{n:99,c:"Aufläufe",t:"Champignon",d:"Champignon Pfanne, Hähnchenbrust und Champignons",p:{"Normal":12.50}},
+
+{n:100,c:"Pasta",t:"Aglio e Olio",d:"Olivenöl, Knoblauch und Rucola",p:{"Normal":12.90}},
+{n:101,c:"Pasta",t:"Bolognese",d:"Hackfleischsauce und Parmesankäse",p:{"Normal":12.50}},
+{n:102,c:"Pasta",t:"Carbonara",d:"Schinken und Sahnesauce",p:{"Normal":12.50}},
+{n:103,c:"Pasta",t:"Al Forno",d:"Hackfleisch, Schinken, Sahnesauce, Mais und Käse überbacken",p:{"Normal":13.90}},
+{n:104,c:"Pasta",t:"Al Penne",d:"Schinken, Sahnesauce und Champignons",p:{"Normal":12.90}},
+{n:105,c:"Pasta",t:"Vegetarisch",d:"Broccoli, Mais, Champignons, Sahnesauce und Käse",p:{"Normal":12.50}},
+{n:106,c:"Pasta",t:"Frutti di Mare",d:"Frutti di Mare, Sahnesauce und Knoblauch",p:{"Normal":12.90}},
+{n:107,c:"Pasta",t:"Garnelen",d:"Garnelen, Champignons, Kirschtomaten und Parmesan",p:{"Normal":14.50}},
+{n:108,c:"Pasta",t:"NOVA",d:"Garnelen, Hähnchenbrust, Champignons, Sahnesauce und Käse",p:{"Normal":14.50}},
+
+{n:109,c:"Burger",t:"Hamburger",d:"Fleisch, Gewürzgurken, Röstzwiebeln, Ketchup, Mayo",p:{"Normal":6.50}},
+{n:110,c:"Burger",t:"Cheeseburger",d:"Fleisch, Gewürzgurken, Röstzwiebeln, Käse, Ketchup, Mayo",p:{"Normal":6.50}},
+{n:111,c:"Burger",t:"Chiliburger",d:"Fleisch, Jalapenos, Röstzwiebeln, Ketchup, Mayo",p:{"Normal":6.50}},
+{n:112,c:"Burger",t:"Hähnchenburger",d:"Hähnchenfleisch, Tomaten, Gewürzgurken, Salat, BBQ, Mayo",p:{"Normal":9.90}},
+{n:113,c:"Burger",t:"XXL Cheeseburger Menü",d:"2x180g Fleisch, Salat, 2x Käse, Pommes, Softdrink 0,33l",p:{"Menü":14.90}},
+{n:114,c:"Burger",t:"NOVA Burger",d:"Fleisch 180g, Tomaten, Gewürzgurken, Röstzwiebeln, Salat, Cocktail, Mayo",p:{"Normal":8.50}},
+{n:115,c:"Burger",t:"NOVA Burger Menü",d:"Fleisch 180g, Pommes und Softdrink 0,33l",p:{"Menü":12.90}},
+{n:116,c:"Burger",t:"NOVA Cheeseburger",d:"Fleisch 180g, Tomaten, Käse, Röstzwiebeln, Salat, Ketchup, Mayo",p:{"Normal":8.50}},
+{n:117,c:"Burger",t:"NOVA Cheeseburger Menü",d:"Fleisch 180g, Pommes und Softdrink 0,33l",p:{"Menü":12.90}},
+
+{n:118,c:"Döner",t:"Döner",d:"Mit Fleisch, Salat und Sauce",p:{"Normal":5.90,"Jumbo":7.50,"Falafel":5.90,"Falafel Jumbo":7.50,"Veggie":5.00}},
+{n:119,c:"Dürüm",t:"Dürüm",d:"Mit Fleisch, Salat und Sauce",p:{"Normal":5.90,"Jumbo":7.50,"Falafel":5.90,"Falafel Jumbo":7.50,"Veggie":5.00}},
+{n:120,c:"Pomm-box",t:"Pomm-box",d:"Pommes und Fleisch mit Sauce nach Wahl",p:{"Normal":5.90,"Nur Fleisch":7.50}},
+{n:121,c:"Teller",t:"Teller",d:"Pommes, Fleisch und Sauce nach Wahl",p:{"Normal Teller":12.50,"NOVA Teller":13.50,"Hollandaise Teller":13.50,"Falafel Teller":12.50}},
+
+{n:122,c:"Nuggets",t:"Chicken Nuggets",d:"Mit Pommes oder Kroketten und Sauce",p:{"6 Stück":7.50,"12 Stück":10.50}},
+{n:123,c:"Nuggets",t:"Calamari",d:"Mit Pommes oder Kroketten",p:{"6 Stück":7.50,"12 Stück":10.50}},
+{n:124,c:"Nuggets",t:"Chicken Wings",d:"Mit Pommes oder Kroketten",p:{"6 Stück":8.50,"12 Stück":11.50}},
+{n:125,c:"Nuggets",t:"Chicken Crossies",d:"Mit Pommes oder Kroketten",p:{"6 Stück":7.90,"12 Stück":10.90}},
+{n:126,c:"Nuggets",t:"Mozzarella Sticks",d:"Mit Pommes oder Kroketten",p:{"6 Stück":9.50,"12 Stück":12.90}},
+{n:127,c:"Nuggets",t:"Onion Rings",d:"Mit Pommes oder Kroketten",p:{"6 Stück":7.50,"12 Stück":10.50}},
+{n:128,c:"Nuggets",t:"Currywurst",d:"Mit Pommes",p:{"Normal":9.90}},
+{n:129,c:"Nuggets",t:"Stripes",d:"Mit Pommes oder Kroketten",p:{"6 Stück":9.50,"12 Stück":13.90}},
+
+{n:200,c:"Beilagen",t:"Kräutersauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:201,c:"Beilagen",t:"Americansauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:202,c:"Beilagen",t:"Knoblauchsauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:203,c:"Beilagen",t:"Currysauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:204,c:"Beilagen",t:"Ketchup oder Mayonnaise",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:205,c:"Beilagen",t:"Chilisauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:206,c:"Beilagen",t:"Cocktailsauce",d:"Extra Sauce",p:{"Normal":2.00}},
+{n:207,c:"Beilagen",t:"Pommes",d:"Portion Pommes",p:{"Normal":4.50}},
+{n:208,c:"Beilagen",t:"Süße Pommes",d:"Portion",p:{"Normal":4.90}},
+{n:209,c:"Beilagen",t:"Kroketten",d:"Portion",p:{"Normal":4.50}},
+{n:210,c:"Beilagen",t:"Bratkartoffel",d:"Portion",p:{"Normal":5.50}},
+{n:211,c:"Beilagen",t:"Knoblauch Baguette",d:"Portion",p:{"Normal":6.50}},
+{n:212,c:"Beilagen",t:"Portion Weißkäse",d:"Portion",p:{"Normal":4.80}},
+{n:213,c:"Beilagen",t:"Portion Peperoni",d:"Portion",p:{"Normal":4.40}},
+{n:214,c:"Beilagen",t:"Sauce Hollandaise",d:"Extra Sauce",p:{"Normal":2.80}},
+
+{n:"D1",c:"Nachtisch",t:"Tiramisu",d:"Hausgemachte alkoholfreie Variation",p:{"Normal":5.60}},
+{n:"D2",c:"Nachtisch",t:"Erdbeere Panna Cotta",d:"Sahniges Dessert mit Minze",p:{"Normal":4.90}},
+{n:"L1",c:"Limonaden",t:"Erdbeer-Limette-Minze",d:"Hausgemachte Limonade 0,5l",p:{"0,5l":5.50}},
+{n:"L2",c:"Limonaden",t:"Himbeer-Limette-Minze",d:"Hausgemachte Limonade 0,5l",p:{"0,5l":5.50}},
+{n:"L3",c:"Limonaden",t:"Mango-Orange-Minze",d:"Hausgemachte Limonade 0,5l",p:{"0,5l":5.50}},
+{n:"L4",c:"Limonaden",t:"Holunder-Limette-Minze",d:"Hausgemachte Limonade 0,5l",p:{"0,5l":5.50}},
+{n:"S1",c:"Softdrinks",t:"Coca-Cola, Sprite, Fanta, Spezi",d:"Original / Zero",p:{"0,2l":2.50,"0,4l":3.50}},
+{n:"S2",c:"Softdrinks",t:"Red Bull",d:"Dose",p:{"Normal":2.50}},
+{n:"S3",c:"Softdrinks",t:"Monster",d:"Dose",p:{"Normal":2.50}},
+{n:"S4",c:"Softdrinks",t:"Ayran",d:"Becher",p:{"Normal":1.50}},
+{n:"S5",c:"Softdrinks",t:"Fritz-Kola",d:"Flasche",p:{"Normal":3.00}},
+{n:"S6",c:"Softdrinks",t:"Uludağ",d:"Dose",p:{"Normal":1.99}},
+{n:"S7",c:"Softdrinks",t:"Cola 0,33l",d:"Dose",p:{"0,33l":1.99}}
+];
+
+let currentCat="Alle",selected=null,selectedOption="",extraQty={},cart=[];
+const categories=["Alle",...new Set(menu.map(i=>i.c))];
+
+function euro(n){return Number(n).toFixed(2).replace(".",",")+"€"}
+function renderCats(){document.getElementById("cats").innerHTML=categories.map(c=>`<button class="cat ${c===currentCat?'active':''}" onclick="currentCat='${c}';renderCats();renderProducts()">${c}</button>`).join("")}
+function renderProducts(){
+const q=document.getElementById("search").value.toLowerCase();
+const arr=menu.filter(i=>(currentCat==="Alle"||i.c===currentCat)&&(String(i.n).toLowerCase().includes(q)||i.t.toLowerCase().includes(q)||i.d.toLowerCase().includes(q)||i.c.toLowerCase().includes(q)));
+document.getElementById("products").innerHTML=arr.map(i=>`
+<div class="card">
+<div class="pic">${i.c}</div>
+<div class="body">
+<div class="top"><div class="title"><span class="num">${i.n}</span> ${i.t}</div><div class="price">ab ${euro(Math.min(...Object.values(i.p)))}</div></div>
+<div class="desc">${i.d}</div>
+<button class="add" onclick="openItem('${i.n}')">Auswählen</button>
+</div>
+</div>`).join("");
+}
+function openItem(id){
+selected=menu.find(i=>String(i.n)===String(id));
+selectedOption=Object.keys(selected.p)[0];
+extraQty={};
+document.getElementById("mTitle").textContent=selected.n+" "+selected.t;
+document.getElementById("mDesc").textContent=selected.d;
+document.getElementById("note").value="";
+document.getElementById("extrasBox").style.display=selected.c==="Pizza"?"block":"none";
+renderOptions();renderExtras();updateModalTotal();
+document.getElementById("modal").style.display="block";
+}
+function closeModal(){document.getElementById("modal").style.display="none"}
+function renderOptions(){document.getElementById("mOptions").innerHTML=Object.entries(selected.p).map(([k,v])=>`<button class="${k===selectedOption?'active':''}" onclick="selectedOption='${k}';renderOptions();updateModalTotal()">${k} · ${euro(v)}</button>`).join("")}
+function renderExtras(){document.getElementById("mExtras").innerHTML=extras.map(([name,price])=>`<div class="extra"><span><b>${name}</b><br><small>+${euro(price)}</small></span><div class="counter"><button onclick="changeExtra('${name}',-1)">-</button><b>${extraQty[name]||0}</b><button onclick="changeExtra('${name}',1)">+</button></div></div>`).join("")}
+function changeExtra(name,delta){extraQty[name]=Math.max(0,(extraQty[name]||0)+delta);renderExtras();updateModalTotal()}
+function modalTotal(){let total=selected.p[selectedOption];for(const [name,qty] of Object.entries(extraQty)){const ex=extras.find(e=>e[0]===name);if(ex)total+=ex[1]*qty}return total}
+function updateModalTotal(){document.getElementById("mTotal").textContent=euro(modalTotal())}
+function addToCart(){cart.push({id:selected.n,name:selected.t,option:selectedOption,total:modalTotal(),extras:Object.entries(extraQty).filter(x=>x[1]>0),note:document.getElementById("note").value.trim()});closeModal();renderCart()}
+function renderCart(){
+const box=document.getElementById("cartItems");
+if(!cart.length){box.innerHTML='<p class="small">Noch keine Produkte ausgewählt.</p>'}
+else{box.innerHTML=cart.map((i,idx)=>`<div class="ci"><div class="row"><b>${i.id} ${i.name} (${i.option})</b><b>${euro(i.total)}</b></div>${i.extras.length?`<div class="small">Extras: ${i.extras.map(([n,q])=>n+" x"+q).join(", ")}</div>`:""}${i.note?`<div class="small">Notiz: ${i.note}</div>`:""}<button class="remove" onclick="cart.splice(${idx},1);renderCart()">Entfernen</button></div>`).join("")}
+const total=cart.reduce((s,i)=>s+i.total,0);
+document.getElementById("cartTotal").textContent=euro(total);
+document.getElementById("sendBtn").disabled=!cart.length;
+}
+function sendOrder(){
+const total=cart.reduce((s,i)=>s+i.total,0);
+const lines=cart.map((i,k)=>`${k+1}. ${i.id} ${i.name} (${i.option}) - ${euro(i.total)}${i.extras.length?"\nExtras: "+i.extras.map(([n,q])=>n+" x"+q).join(", "):""}${i.note?"\nNotiz: "+i.note:""}`).join("\n\n");
+const msg=`Hallo NOVA, ich möchte bestellen:\n\n${lines}\n\nGesamt: ${euro(total)}`;
+window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(msg),"_blank");
+}
+renderCats();renderProducts();
+</script>
+</body>
+</html>
